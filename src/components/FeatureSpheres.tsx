@@ -1,8 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Mesh } from 'three';
 import { Html } from '@react-three/drei';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Mesh } from 'three';
 import type { Feature } from '../types';
 
 interface FeatureSpheresProps {
@@ -12,98 +11,67 @@ interface FeatureSpheresProps {
   visible: boolean;
 }
 
-export default function FeatureSpheres({
-  features,
-  centerPosition,
-  color,
-  visible,
-}: FeatureSpheresProps) {
+export default function FeatureSpheres({ features, centerPosition, color, visible }: FeatureSpheresProps) {
+  if (!visible) return null;
   const count = features.length;
-  const radius = 3.5;
 
   return (
     <>
       {features.map((feature, i) => {
         const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
-        const x = centerPosition[0] + Math.cos(angle) * radius;
-        const y = centerPosition[1] + Math.sin(angle) * radius * 0.55;
-        const z = centerPosition[2];
-
+        const r = 4.0;
+        const x = centerPosition[0] + Math.cos(angle) * r;
+        const y = centerPosition[1] + Math.sin(angle) * r * 0.45;
+        const z = centerPosition[2] + 0.5;
         return (
-          <FeatureOrb
-            key={feature.label}
-            feature={feature}
-            position={[x, y, z]}
-            centerPosition={centerPosition}
-            color={color}
-            visible={visible}
-            delay={i * 0.08}
-          />
+          <FeatureOrb key={feature.label} feature={feature} position={[x, y, z]} color={color} index={i} />
         );
       })}
     </>
   );
 }
 
-interface FeatureOrbProps {
+function FeatureOrb({
+  feature,
+  position,
+  color,
+  index,
+}: {
   feature: Feature;
   position: [number, number, number];
-  centerPosition: [number, number, number];
   color: string;
-  visible: boolean;
-  delay: number;
-}
-
-function FeatureOrb({ feature, position, color, visible, delay }: FeatureOrbProps) {
+  index: number;
+}) {
   const meshRef = useRef<Mesh>(null!);
 
-  useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.position.y += Math.sin(state.clock.elapsedTime * 1.2 + delay * 10) * 0.002;
-    }
+  useFrame(state => {
+    if (!meshRef.current) return;
+    meshRef.current.position.y = position[1] + Math.sin(state.clock.elapsedTime * 1.1 + index * 1.4) * 0.08;
   });
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <mesh ref={meshRef} position={position}>
-          <sphereGeometry args={[0.22, 32, 32]} />
-          <meshStandardMaterial
-            color={color}
-            emissive={color}
-            emissiveIntensity={0.6}
-            roughness={0.3}
-            metalness={0.4}
-          />
-          <Html
-            center
-            distanceFactor={12}
-            style={{ pointerEvents: 'none' }}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.3 }}
-              transition={{ delay, duration: 0.4, ease: 'backOut' }}
-              style={{
-                background: 'rgba(10,10,20,0.85)',
-                border: `1px solid ${color}55`,
-                borderRadius: '20px',
-                padding: '4px 10px',
-                color: '#e0e0ff',
-                fontSize: '11px',
-                fontFamily: 'Inter, sans-serif',
-                whiteSpace: 'nowrap',
-                backdropFilter: 'blur(8px)',
-                marginTop: '-28px',
-                boxShadow: `0 0 12px ${color}33`,
-              }}
-            >
-              {feature.label}
-            </motion.div>
-          </Html>
-        </mesh>
-      )}
-    </AnimatePresence>
+    <mesh ref={meshRef} position={position}>
+      <sphereGeometry args={[0.10, 16, 16]} />
+      <meshBasicMaterial color={color} />
+      <Html center distanceFactor={12} style={{ pointerEvents: 'none', userSelect: 'none' }}>
+        <div style={{
+          background: 'rgba(4, 4, 18, 0.72)',
+          border: `1px solid ${color}50`,
+          borderRadius: '6px',
+          padding: '3px 10px',
+          fontSize: '9.5px',
+          fontFamily: 'Inter, sans-serif',
+          fontWeight: 500,
+          letterSpacing: '0.04em',
+          color: '#d8dcff',
+          whiteSpace: 'nowrap',
+          backdropFilter: 'blur(12px)',
+          marginTop: '-22px',
+          boxShadow: `0 0 14px ${color}28`,
+        }}>
+          {feature.label}
+        </div>
+      </Html>
+    </mesh>
   );
 }
